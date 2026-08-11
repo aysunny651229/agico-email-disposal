@@ -1,0 +1,4 @@
+interface:
+  display_name: "OKKI 邮件分级与客户背调"
+  short_description: "冻结时间窗、邮件分类、客户背调、标签写回与最终审计对账"
+  default_prompt: "Use $okki-inbox-triage-and-research to process a specified OKKI inbox time window with audited classification, research, labels, and reconciliation."

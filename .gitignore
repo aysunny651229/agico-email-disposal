@@ -1,0 +1,20 @@
+# Confidential and generated OKKI runtime data
+data/
+runs/
+
+# Customer-specific local preview notes
+docs/superpowers/plans/*preview*.md
+
+# Browser rendering profiles
+.tmp-*-preview-profile*/
+
+# Python caches and test state
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local editor and operating-system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
