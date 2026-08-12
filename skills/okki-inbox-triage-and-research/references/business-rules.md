@@ -6,96 +6,142 @@
 2. Duplicate policy
 3. Customer grading
 4. Country and product labels
-5. Research evidence
-6. Reports
+5. Research quality contract
+6. PDF reports
 
 ## 1. Initial classification
 
-- `valid`: a plausible real customer with an industrial product, equipment, spare-parts, production-line, retrofit, engineering, quotation, catalog, or procurement need.
+- `valid`: plausible real customer with industrial product, equipment, spare-parts, production-line, retrofit, engineering, quotation, catalog, or procurement need.
 - `D`: suspicious spam, phishing, fraud, automated form spam, or mail without a genuine business need.
 - `E`: marketing, SEO, web development, supplier promotion, advertising, or generalized sales outreach without a purchase need.
 - `N`: system notices, platform alerts, newsletters, spam summaries, and automated notifications.
 
-Read the full body. A subject or snippet is insufficient. The website form source and the From address of a site notification belong to the company system, not the customer.
-
-Stage 1 classification may be revised before mutation when research establishes stronger evidence. A generic price sentence with strong cross-site automated-spam evidence belongs in D, not C.
+Read the full body. Subject/snippet is insufficient. The website form source and From address of a site notification belong to the company system, not the customer.
 
 ## 2. Duplicate policy
 
-- Apply duplicate detection after D/E/N classification.
-- Require both a strong identity match and normalized body similarity strictly greater than 95%.
-- Strong identity is customer email, explicit phone, or customer-name-plus-company; do not use the company website form sender.
-- Research the first valid primary only.
-- Apply normal labels to the primary.
-- Apply only `重复邮件` to later valid copies; do not delete them.
+- Apply D/E/N before duplicate detection.
+- Require strong identity plus normalized body similarity strictly greater than 95%.
+- Strong identity is customer email, explicit phone, or customer-name-plus-company; never use the company website form sender.
+- Research the first valid primary only. Apply only `重复邮件` to later valid copies and do not delete them.
 - Delete all D/E/N copies even when mutually identical.
 
 ## 3. Customer grading
 
-Grade each primary independently.
+Grade every valid primary independently. Apply the following rules literally as an initial sales-screening grade; do not invent stricter conditions or optimize the leadership thresholds.
 
-### AA
+### Decision order
 
-Require public evidence that the buyer is a manufacturing terminal owner or actual operator, including cement, concrete, aggregates, steel, calcium/magnesium chains, or another real industrial manufacturer. The email must explicitly request equipment, spare parts, a production line, retrofit, or engineering project. Engineering firms, intermediaries, traders, agents, service firms, and generalized cooperation cannot be AA.
+1. Complete initial classification first. 只有有效客户进入 AA/A/B/C 分级; C1/D/E/N never enter customer grading. C1 是介于垃圾邮件和非垃圾邮件之间的待核验邮件；仅在无法安全确认有效或 D/E/N 时使用。C1 保留在收件箱，只打 `C1类待核验`，不背调、不出报告、不添加客户等级/国家/产品标签。
+2. Apply the cement/lime override: 真实水泥厂或石灰厂相关的有效客户直接评为 `AA`，无其他条件，即使邮件内容不完整. Do not require a website, employee count, revenue, complete parameters, or the ordinary A hard gate.
+3. For every other valid customer, identify the applicable core or non-core business scope before applying that scope's thresholds. Do not mix thresholds between scopes.
+4. Within the applicable scope, test the highest eligible grade first and move downward.
+5. 其余未满足 AA/A/B 标准的有效客户统一评为 `C`. C1 不进入 AA/A/B/C 客户价值分级.
 
-### A
+### Ordinary AA outside the cement/lime override
 
-Use for a strong, verified customer that passes the same real-demand principle but is less exceptional than AA. Prefer terminal owners/operators with credible scale, clear demand, and strong follow-up value. Map A to `A类客户`.
+Require all core-business A hard gates first. Then require public evidence that the customer is a manufacturing terminal owner or actual operator in cement, concrete, aggregates, steel, or the calcium/magnesium chain. The mail must explicitly request equipment, spare parts, a production line, retrofit, or an engineering project. Engineering companies, intermediaries, traders, agents, service providers, and generalized cooperation requests cannot be AA.
 
-### B
+### Core-business scope
 
-Score independently out of 100:
+Core business covers 水泥、混凝土、骨料、钢铁、钙镁产业链, including GCC、PCC、CCM、DBM and comparable real industrial manufacturing operations.
 
-- demand authenticity 25;
-- project value 20;
-- business fit 20;
-- procurement stage and urgency 15;
-- parameter completeness 10;
-- background credibility and risk 10.
+#### Core-business A
 
-Use B for credible, followable industrial demand below A. “Priority” changes only report follow-up order, never the B label.
+Require all of the following:
 
-### C
+- a legitimate official website;
+- public research confirming a real company;
+- 员工人数不少于 50 人，或年销售收入不少于 2,000 万美元;
+- a real industrial manufacturing business within the core scope;
+- an explicit mail request for equipment, spare parts, a production line, retrofit, or an engineering project.
 
-Use for a real but weaker opportunity below B. Product, project, identity, authority, or follow-up evidence may be incomplete. Do not use C to protect mail that public evidence shows is automated spam.
+工程公司、中间商、贸易商、代理、服务商或泛泛合作需求不得评为核心主业 A/B. A core customer that meets A but lacks the additional public terminal-owner/operator evidence required for ordinary AA remains A.
 
-OKKI grade mapping: `AA → A类客户`, `A → A类客户`, `B → B类客户`, `C → C类客户`.
+#### Core-business B
+
+Require all of the following:
+
+- public research confirming a real company;
+- 员工人数不少于 10 人，或年销售收入为 500 万至 2,000 万美元;
+- a real industrial manufacturing business within the core scope;
+- an explicit mail request for equipment, spare parts, a production line, retrofit, or an engineering project.
+
+Do not require an official website for core B. Apply the written employee/revenue alternatives and revenue interval literally. The same core-role and generalized-cooperation exclusion applies.
+
+### Non-core-business scope
+
+非核心主业 A 范围 covers biomass or coal carbonization, activation, regeneration, gasification, solid-waste treatment, combined heat and power, externally heated kilns, 石膏板、加气砖（AAC）.
+
+非核心主业 B 范围 covers biomass or coal carbonization, activation, regeneration, gasification, solid-waste treatment, combined heat and power, and externally heated kilns. Gypsum board and AAC appear only in the written non-core A scope; do not add them to B.
+
+#### Non-core-business A
+
+Require all of the following:
+
+- a legitimate official website;
+- public research confirming a real company;
+- 员工人数不少于 30 人，或年销售收入不少于 1,000 万美元;
+- business within the non-core A scope;
+- an explicit mail request for equipment, spare parts, a production line, retrofit, or an engineering project.
+
+#### Non-core-business B
+
+Require all of the following:
+
+- public research confirming a real company;
+- 员工人数不少于 10 人，或年销售收入不少于 300 万美元;
+- business within the non-core B scope;
+- an explicit mail request for equipment, spare parts, a production line, retrofit, or an engineering project.
+
+Do not require an official website for non-core B. 制造商、工程公司、中间商、贸易商、代理或服务商均可参与非核心主业 A/B 评级. 泛泛合作需求不得评为非核心主业 A 或 B.
+
+### Grade use and labels
+
+The AA/A/B/C result is an initial grade for salesperson follow-up, not an irrevocable final judgment. 100 分综合权重不决定 AA/A/B/C 等级; if retained, it may affect recommended follow-up order only and cannot override the hard rules above.
+
+OKKI mapping is strictly one-to-one: `AA → AA类客户`, `A → A类客户`, `B → B类客户`, `C → C类客户`. Never downgrade or merge an AA grade into the A label.
 
 ## 4. Country and product labels
 
-- Use customer-provided country/project location before researched company-registration country when they conflict.
-- Apply every clearly requested product label; multiple products are allowed.
-- Prefer existing labels.
-- If a required label is absent, create it by name only and ignore color.
-- Update the local label catalog after creating and verifying it.
-- If country or product is not supported by evidence, omit it and record why. Never infer product from the company website that hosted the form.
+- Customer-provided country/project location overrides researched registration country when they conflict.
+- Apply every clearly requested product; multiple product labels are allowed.
+- Prefer existing labels. If missing, create by name only and ignore color. Creation from an open mail automatically applies the new label to that mail; verify it after at least 0.5 seconds, update the local catalog, and never click the same label again because the second click removes it.
+- Omit unsupported country/product and record the evidence gap. Never infer product from the company website hosting the form.
 
-## 5. Research evidence
+## 5. Research quality contract
 
-For every valid primary, record:
+Create one isolated job per valid primary. When two or more jobs exist, run them in parallel waves of 最多 3 个 research subagents. Parallelism changes elapsed time only; it不得降低单个客户的调研深度和质量.
 
-- legal/company identity and matching rationale;
-- website and operating evidence;
-- terminal-owner/operator versus engineering/intermediary status;
-- country evidence and customer-provided location;
-- explicit demand and products;
-- project scale, procurement stage, urgency, and missing parameters;
-- sanctions, litigation, fraud, payment, and identity risks when publicly verifiable;
-- facts versus inferences;
-- source URL and access date for each public fact.
+每个客户都必须达到相同的最低研究深度：
 
-Do not invent industrial parameters, company scale, project status, or legal conclusions.
+- bind the sender/contact to the legal or operating entity, with mismatch analysis;
+- verify website, registration, real operations, terminal-owner/operator or intermediary role;
+- extract explicit demand, products, project location, scale, procurement stage, urgency, and missing parameters;
+- check sanctions, litigation, fraud/identity, payment, and other publicly verifiable risks proportionate to the case;
+- prefer official/primary sources and independently corroborate consequential claims when possible;
+- attach URL, source title, supported claim, access date, and reliability for every evidence item;
+- separate fact, inference, risk, and unknown; never fill gaps with invented data;
+- retain complete original mail and complete Chinese translation;
+- collect public evidence for official website, company reality, employee count, annual revenue, industry scope, customer role, terminal-owner/operator status, and explicit demand; apply the hard AA/A/B/C decision order above;
+- produce practical follow-up questions tied to the actual evidence gaps.
 
-## 6. Reports
+Each subagent returns constrained JSON keyed by `mail_id`. It may not mutate OKKI or compose the final PDF. The main agent applies a per-customer质量门: verify exact mail-ID binding, source sufficiency, identity reasoning, contradiction handling, risk coverage, grade consistency, complete translation, and citation fields. Reject, deepen, or rerun any failed result; do not average quality across customers or accept a shallow report because other agents are still running.
 
-Generate one UTF-8 HTML report per valid primary. Include:
+## 6. PDF reports
 
-- mail ID and original received time;
-- customer/company identity;
-- grade and score rationale;
-- country and requested products;
-- complete business-relevant email text;
-- research summary, evidence links, facts/inferences, risks, and gaps;
-- recommended follow-up and clarification questions.
+Generate two deterministic A4 PDFs per valid primary from one accepted research JSON: an identity-complete external-sales version and a purchasing/supply-chain version. Concatenate each audience independently without deleting or overwriting individual files. Both audiences use identical conclusions, sections, layout and merge order.
 
-Use the bundled report template. Keep report data separate from layout so later template revisions do not change classification or ledger logic.
+Use the approved “建机新客户跟进卡” baseline:
+
+- red AA/A/B/C badge; title `国家-公司-项目`;
+- purpose/report number, exact mail ID/received time, and customer basics;
+- deep-blue section bars, light-blue field cells, thin borders;
+- company identity/registration/contact table with a full-name row spanning the value columns;
+- complete original mail and complete Chinese translation with faint `AGICO GROUP` watermark;
+- rating conclusion, demand, identity role, independent score, risks, labels, follow-up questions, evidence matrix, and disclaimer;
+- A4 portrait, dense readable Chinese typography, page numbers, clickable public sources.
+
+Keep content JSON separate from deterministic layout. Research agents supply evidence JSON; code owns PDF composition, escaping, pagination, metadata, merge order, hashing, and validation. Do not create HTML report deliverables.
+
+The supply-chain version is fully redacted and displays report purpose as `供应链版`. Replace the company/customer identity with the initials of at most the first three name words. Remove every other personal or sensitive field as a complete label/value item; do not render `已脱敏`, `--`, empty cells, or placeholder rows. Remove emails, phones, identity URLs/domains, complete address, registration/tax identifiers and their appearances in free text and metadata. Reflow the remaining fields into compact tables: the follow-up card keeps project/date and customer-code/country rows; company information keeps customer-code/country and legal-form/industry rows. Its evidence matrix retains claim, neutral source type, access date and reliability but omits identifying titles, URLs and hyperlinks. Validate each individual supply-chain PDF by its text layer and metadata only; do not add OCR or routine visual review. Merge only individually passed supply-chain PDFs, then validate source count, order, pages and hashes without rescanning the merged content.

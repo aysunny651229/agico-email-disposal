@@ -12,6 +12,8 @@ docs/superpowers/plans/*preview*.md
 __pycache__/
 *.py[cod]
 .pytest_cache/
+tmp/
+output/
 
 # Local editor and operating-system files
 .vscode/

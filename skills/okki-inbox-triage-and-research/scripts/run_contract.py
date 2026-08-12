@@ -78,6 +78,7 @@ def validate_counts(
     processed: int,
     valid_primary: int,
     duplicate: int,
+    c1: int = 0,
     grades: Mapping[str, int],
     deleted: Mapping[str, int],
 ) -> dict[str, object]:
@@ -87,10 +88,11 @@ def validate_counts(
     delete_keys = ("D", "E", "N")
     grade_total = sum(int(grades.get(key, 0)) for key in grade_keys)
     deleted_total = sum(int(deleted.get(key, 0)) for key in delete_keys)
-    expected_processed = int(valid_primary) + int(duplicate) + deleted_total
+    expected_processed = int(valid_primary) + int(duplicate) + int(c1) + deleted_total
     if int(processed) != expected_processed:
         raise ValueError(
-            f"processed mismatch: {processed} != {valid_primary}+{duplicate}+{deleted_total}"
+            f"processed mismatch: {processed} != "
+            f"{valid_primary}+{duplicate}+{c1}+{deleted_total}"
         )
     if int(valid_primary) != grade_total:
         raise ValueError(f"valid_primary mismatch: {valid_primary} != grade sum {grade_total}")
@@ -99,6 +101,7 @@ def validate_counts(
         "processed": int(processed),
         "valid_primary": int(valid_primary),
         "duplicate": int(duplicate),
+        "c1": int(c1),
         "deleted": deleted_total,
         "grades": {key: int(grades.get(key, 0)) for key in grade_keys},
         "deleted_classes": {key: int(deleted.get(key, 0)) for key in delete_keys},

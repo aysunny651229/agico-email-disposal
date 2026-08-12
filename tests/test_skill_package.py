@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import pytest
+import pdfplumber
+from pypdf import PdfReader
 
 
 SKILL_DIR = Path(__file__).parents[1] / "skills" / "okki-inbox-triage-and-research"
@@ -20,6 +24,15 @@ def _load_contract_module():
     return module
 
 
+def _load_redaction_module():
+    module_path = SKILL_DIR / "scripts" / "redact_customer_report.py"
+    spec = importlib.util.spec_from_file_location("okki_skill_redaction", module_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def test_skill_has_shareable_structure() -> None:
     required = {
         "SKILL.md",
@@ -27,28 +40,113 @@ def test_skill_has_shareable_structure() -> None:
         "references/business-rules.md",
         "references/browser-workflow.md",
         "references/data-contract.md",
-        "assets/customer-report-template.html",
         "scripts/run_contract.py",
         "scripts/validate_run.py",
-        "scripts/build_customer_report.py",
+        "scripts/build_customer_report_pdf.py",
+        "scripts/merge_customer_reports.py",
+        "scripts/redact_customer_report.py",
     }
-    assert required <= {
+    files = {
         str(path.relative_to(SKILL_DIR)).replace("\\", "/")
         for path in SKILL_DIR.rglob("*")
         if path.is_file()
     }
+    assert required <= files
+    assert not any(path.endswith((".html", "build_customer_report.py")) for path in files)
 
 
-def test_browser_contract_allows_guarded_computer_use_fallback() -> None:
+def test_operational_skill_disables_computer_use_and_planned_pauses() -> None:
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     browser_contract = (SKILL_DIR / "references" / "browser-workflow.md").read_text(
         encoding="utf-8"
     )
-    assert "computer-use:computer-use" in skill
+    assert "computer-use:computer-use" not in skill
     assert "Chrome页面结构" in browser_contract
-    assert "Computer Use" in browser_contract
+    assert "Computer Use" not in browser_contract
+    assert "Pause after Stage 2" not in skill
+    assert "不中途暂停" in skill
     assert "至少0.5秒" in browser_contract
     assert "邮件 ID" in browser_contract
+
+
+def test_new_label_creation_auto_applies_without_second_toggle() -> None:
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    browser_contract = (SKILL_DIR / "references" / "browser-workflow.md").read_text(
+        encoding="utf-8"
+    )
+    combined = skill + "\n" + browser_contract
+
+    assert "新建成功即自动应用到当前邮件" in combined
+    assert "不得再次点击同名标签" in combined
+    assert "重复点击会取消标签" in combined
+    assert "新建后核验当前邮件 ID 和标签可见" in combined
+
+
+def test_customer_grade_labels_are_one_to_one_including_aa() -> None:
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    rules = (SKILL_DIR / "references" / "business-rules.md").read_text(encoding="utf-8")
+    combined = skill + "\n" + rules
+
+    assert "AA → AA类客户" in combined
+    assert "A → A类客户" in combined
+    assert "B → B类客户" in combined
+    assert "C → C类客户" in combined
+    assert "AA/A → A类客户" not in combined
+    assert "map AA and A to OKKI label `A类客户`" not in combined
+
+
+def test_grading_starts_after_validity_and_uses_aa_override_then_c_fallback() -> None:
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    rules = (SKILL_DIR / "references" / "business-rules.md").read_text(encoding="utf-8")
+    combined = skill + "\n" + rules
+
+    assert "只有有效客户进入 AA/A/B/C 分级" in combined
+    assert "真实水泥厂或石灰厂相关的有效客户直接评为 `AA`" in combined
+    assert "无其他条件，即使邮件内容不完整" in combined
+    assert "其余未满足 AA/A/B 标准的有效客户统一评为 `C`" in combined
+    assert "C1 是介于垃圾邮件和非垃圾邮件之间的待核验邮件" in combined
+    assert "C1 不进入 AA/A/B/C 客户价值分级" in combined
+    assert "C1类待核验" in combined
+
+
+def test_core_business_grades_follow_leadership_hard_thresholds() -> None:
+    rules = (SKILL_DIR / "references" / "business-rules.md").read_text(encoding="utf-8")
+
+    assert "员工人数不少于 50 人，或年销售收入不少于 2,000 万美元" in rules
+    assert "员工人数不少于 10 人，或年销售收入为 500 万至 2,000 万美元" in rules
+    assert "水泥、混凝土、骨料、钢铁、钙镁产业链" in rules
+    assert "GCC、PCC、CCM、DBM" in rules
+    assert "工程公司、中间商、贸易商、代理、服务商或泛泛合作需求不得评为核心主业 A/B" in rules
+
+
+def test_non_core_business_has_separate_a_and_b_scopes_and_thresholds() -> None:
+    rules = (SKILL_DIR / "references" / "business-rules.md").read_text(encoding="utf-8")
+
+    assert "员工人数不少于 30 人，或年销售收入不少于 1,000 万美元" in rules
+    assert "员工人数不少于 10 人，或年销售收入不少于 300 万美元" in rules
+    assert "非核心主业 A 范围" in rules
+    assert "石膏板、加气砖（AAC）" in rules
+    assert "非核心主业 B 范围" in rules
+    assert "制造商、工程公司、中间商、贸易商、代理或服务商均可参与非核心主业 A/B 评级" in rules
+    assert "泛泛合作需求不得评为非核心主业 A 或 B" in rules
+
+
+def test_legacy_score_no_longer_determines_customer_grade() -> None:
+    rules = (SKILL_DIR / "references" / "business-rules.md").read_text(encoding="utf-8")
+
+    assert "100 分综合权重不决定 AA/A/B/C 等级" in rules
+    assert "demand authenticity 25" not in rules
+
+
+def test_research_parallelism_preserves_per_customer_depth() -> None:
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    rules = (SKILL_DIR / "references" / "business-rules.md").read_text(encoding="utf-8")
+    combined = skill + "\n" + rules
+    assert "最多三个" in combined or "最多 3 个" in combined
+    assert "每个客户" in combined
+    assert "不得降低" in combined
+    assert "质量门" in combined
+    assert "分批" in combined or "波次" in combined
 
 
 def test_freeze_requires_two_identical_complete_snapshots() -> None:
@@ -99,26 +197,147 @@ def test_reconciliation_separates_primary_duplicate_and_deleted() -> None:
         )
 
 
-def test_report_builder_renders_required_audit_fields(tmp_path: Path) -> None:
-    script = SKILL_DIR / "scripts" / "build_customer_report.py"
-    payload = {
-        "mail_id": "mail-1",
-        "customer_name": "Example Buyer",
-        "company_name": "Example Industrial Co.",
-        "grade": "B",
-        "country": "Brazil",
-        "products": ["Crusher"],
-        "email_body": "Please quote one crusher.",
-        "research_summary": "Public evidence supports an operating company.",
-        "evidence": [{"title": "Official site", "url": "https://example.com"}],
-        "risk_notes": ["Confirm purchasing authority."],
-    }
-    input_path = tmp_path / "input.json"
-    output_path = tmp_path / "report.html"
-    input_path.write_text(json.dumps(payload), encoding="utf-8")
-    import subprocess
-    import sys
+def test_reconciliation_counts_c1_as_preserved_pending_review() -> None:
+    contract = _load_contract_module()
+    result = contract.validate_counts(
+        processed=16,
+        valid_primary=6,
+        duplicate=1,
+        c1=1,
+        grades={"AA": 0, "A": 1, "B": 4, "C": 1},
+        deleted={"D": 3, "E": 5, "N": 0},
+    )
 
+    assert result["status"] == "pass"
+    assert result["c1"] == 1
+    assert result["deleted"] == 8
+
+
+def _report_payload(mail_id: str, customer_name: str) -> dict[str, object]:
+    return {
+        "mail_id": mail_id,
+        "customer_name": customer_name,
+        "company_name": "Example Industrial Co.",
+        "project_name": "20 t/h grinding line",
+        "report_purpose": "外销员用",
+        "report_no": "RPT-20260812-001",
+        "customer_no": "待分配",
+        "contact_name": customer_name,
+        "inquiry_date": "2026-08-12",
+        "received_at": "2026-08-12T08:15:00+08:00",
+        "grade": "B",
+        "grade_score": 76,
+        "country": "Brazil",
+        "products": ["Grinding line"],
+        "email_body": "Please quote one grinding line.",
+        "email_translation_cn": "请为一条粉磨生产线报价。",
+        "research_summary": "Public evidence supports an operating company.",
+        "company_profile": {
+            "full_name": "Example Industrial Co.",
+            "short_name": "Example Industrial",
+            "country": "Brazil",
+            "location": "Sao Paulo",
+            "legal_form": "Limited company",
+            "registration_label": "Registration No.",
+            "registration_no": "123456",
+            "tax_no": "待确认",
+            "registered_industry": "Industrial manufacturing",
+            "email": "buyer@example.com",
+            "website_url": "https://example.com",
+            "website_label": "Official site",
+        },
+        "evidence": [
+            {
+                "title": "Official site",
+                "url": "https://example.com",
+                "claim": "The company publicly describes industrial operations.",
+                "accessed_at": "2026-08-12",
+                "reliability": "high",
+            }
+        ],
+        "risk_notes": ["Confirm purchasing authority."],
+        "follow_up": ["Confirm target capacity."],
+    }
+
+
+def test_supply_chain_payload_is_fully_redacted() -> None:
+    redaction = _load_redaction_module()
+    payload = _report_payload("mail-1", "Alex Example")
+    payload["company_name"] = "Example Materials Systems Limited"
+    payload["email_body"] = (
+        "Alex Example of Example Materials Systems Limited, buyer@example.com, "
+        "+1 212 704 6500, https://example.com, Sao Paulo, registration 123456."
+    )
+    payload["email_translation_cn"] = payload["email_body"]
+    payload["research_summary"] = "Example Materials Systems Limited is verified."
+    payload["company_profile"]["full_name"] = "Example Materials Systems Limited"
+    payload["company_profile"]["location"] = "Sao Paulo"
+    redacted, forbidden = redaction.derive_supply_chain_payload(payload)
+
+    assert redacted["company_name"] == "EMS"
+    assert redacted["customer_name"] == "EMS"
+    assert not redacted.get("contact_name")
+    assert redacted["report_audience"] == "supply_chain"
+    assert redacted["report_purpose"] == "供应链版"
+    serialized = json.dumps(redacted, ensure_ascii=False)
+    assert "已脱敏" not in serialized
+    assert '"--"' not in serialized
+    profile = redacted["company_profile"]
+    for removed_field in (
+        "full_name",
+        "location",
+        "registration_no",
+        "registration_extra_no",
+        "tax_no",
+        "email",
+        "website_url",
+        "website_label",
+    ):
+        assert removed_field not in profile
+    for secret in (
+        "Alex Example",
+        "Example Materials Systems Limited",
+        "buyer@example.com",
+        "+1 212 704 6500",
+        "https://example.com",
+        "Sao Paulo",
+        "123456",
+    ):
+        assert secret.casefold() not in serialized.casefold()
+        assert secret in forbidden
+    assert redacted["evidence"][0]["source_type"] == "官方网站"
+    assert "url" not in redacted["evidence"][0]
+    assert "title" not in redacted["evidence"][0]
+
+
+def test_supply_chain_pdf_uses_same_layout_without_identity_links(tmp_path: Path) -> None:
+    redaction = _load_redaction_module()
+    payload = _report_payload("mail-1", "Alex Example")
+    payload["company_name"] = "Example Materials Systems Limited"
+    payload["company_profile"]["full_name"] = "Example Materials Systems Limited"
+    redacted, forbidden = redaction.derive_supply_chain_payload(payload)
+    output = tmp_path / "customer_mail-1_supply-chain.pdf"
+    _build_pdf(redacted, output)
+
+    reader = PdfReader(output)
+    extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
+    assert "报告用途：供应链版" in extracted
+    assert "已脱敏" not in extracted
+    assert "--" not in extracted
+    assert "EMS" in extracted
+    assert "https://example.com" not in extracted
+    extracted_lines = {line.strip() for line in extracted.splitlines()}
+    for removed_label in ("联系人", "公司全称", "所在地", "工商注册号", "税号", "邮箱", "网站"):
+        assert removed_label not in extracted_lines
+    assert "询盘日期" in extracted
+    assert "客户代号" in extracted
+    assert redaction.validate_redacted_pdf(output, forbidden) == []
+
+
+def _build_pdf(payload: dict[str, object], output_path: Path) -> None:
+    script = SKILL_DIR / "scripts" / "build_customer_report_pdf.py"
+    input_path = output_path.with_suffix(".json")
+    input_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     completed = subprocess.run(
         [sys.executable, str(script), "--input", str(input_path), "--output", str(output_path)],
         check=False,
@@ -126,8 +345,262 @@ def test_report_builder_renders_required_audit_fields(tmp_path: Path) -> None:
         text=True,
     )
     assert completed.returncode == 0, completed.stderr
-    rendered = output_path.read_text(encoding="utf-8")
-    assert "mail-1" in rendered
-    assert "B" in rendered
-    assert "https://example.com" in rendered
-    assert "Please quote one crusher." in rendered
+
+
+def test_report_builder_creates_auditable_pdf(tmp_path: Path) -> None:
+    output_path = tmp_path / "report.pdf"
+    _build_pdf(_report_payload("mail-1", "Example Buyer"), output_path)
+    reader = PdfReader(output_path)
+    assert len(reader.pages) >= 1
+    assert reader.metadata.title == "Brazil-Example Industrial Co.-20 t/h grinding line"
+    extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
+    assert "mail-1" in extracted
+    assert "2026-08-12T08:15:00+08:00" in extracted
+    assert "Example Buyer" in extracted
+    assert "https://example.com" in extracted
+    assert "<b>" not in extracted
+    assert "<a href" not in extracted
+    with pdfplumber.open(output_path) as pdf:
+        first_page = pdf.pages[0]
+        first_text = first_page.extract_text() or ""
+        assert all(
+            heading in first_text
+            for heading in ("建机新客户跟进卡", "公司信息", "询盘内容", "原文", "译文")
+        )
+        top_grade = next(
+            char for char in first_page.chars if char.get("text") == "B" and char.get("top", 999) < 100
+        )
+        assert top_grade["x0"] < 100
+
+
+def test_report_builder_rejects_missing_full_chinese_translation(tmp_path: Path) -> None:
+    payload = _report_payload("mail-1", "Example Buyer")
+    payload.pop("email_translation_cn")
+    input_path = tmp_path / "input.json"
+    output_path = tmp_path / "report.pdf"
+    input_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    script = SKILL_DIR / "scripts" / "build_customer_report_pdf.py"
+    completed = subprocess.run(
+        [sys.executable, str(script), "--input", str(input_path), "--output", str(output_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode != 0
+    assert "email_translation_cn" in completed.stderr
+
+
+def test_merge_report_keeps_individual_pdfs_and_records_order(tmp_path: Path) -> None:
+    first = tmp_path / "customer_mail-1.pdf"
+    second = tmp_path / "customer_mail-2.pdf"
+    _build_pdf(_report_payload("mail-1", "First Buyer"), first)
+    _build_pdf(_report_payload("mail-2", "Second Buyer"), second)
+    output = tmp_path / "merged.pdf"
+    manifest = tmp_path / "merged_report_manifest.json"
+    script = SKILL_DIR / "scripts" / "merge_customer_reports.py"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--audience",
+            "supply_chain",
+            "--output",
+            str(output),
+            "--manifest",
+            str(manifest),
+            str(first),
+            str(second),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert first.is_file() and second.is_file() and output.is_file()
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert [item["path"] for item in data["sources"]] == [first.name, second.name]
+    assert data["source_count"] == 2
+    assert data["audience"] == "supply_chain"
+    assert data["page_count"] == sum(len(PdfReader(path).pages) for path in (first, second))
+
+
+def test_run_validator_requires_audited_merged_pdf_for_valid_customers(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run"
+    reports = run_dir / "reports"
+    reports.mkdir(parents=True)
+    individual = reports / "customer_mail-1.pdf"
+    _build_pdf(_report_payload("mail-1", "Example Buyer"), individual)
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps({"run_id": "run-1", "frozen_mail_ids": ["mail-1"]}),
+        encoding="utf-8",
+    )
+    (run_dir / "mail_ledger.json").write_text(
+        json.dumps(
+            [
+                {
+                    "mail_id": "mail-1",
+                    "final_class": "valid_primary",
+                    "grade": "B",
+                    "status": "completed",
+                    "browser_verified": True,
+                    "report_path": "reports/customer_mail-1.pdf",
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    script = SKILL_DIR / "scripts" / "validate_run.py"
+    completed = subprocess.run(
+        [sys.executable, str(script), "--run-dir", str(run_dir)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode != 0
+    assert "merged" in completed.stderr.lower()
+
+    merged = reports / "有效客户背调合并报告_run-1.pdf"
+    merge_manifest = run_dir / "merged_report_manifest.json"
+    merge_script = SKILL_DIR / "scripts" / "merge_customer_reports.py"
+    merged_result = subprocess.run(
+        [
+            sys.executable,
+            str(merge_script),
+            "--output",
+            str(merged),
+            "--manifest",
+            str(merge_manifest),
+            str(individual),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert merged_result.returncode == 0, merged_result.stderr
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps(
+            {
+                "run_id": "run-1",
+                "report_contract_version": 2,
+                "frozen_mail_ids": ["mail-1"],
+                "merged_report_order": ["mail-1"],
+                "merged_report_path": "reports/有效客户背调合并报告_run-1.pdf",
+                "merged_report_manifest_path": "merged_report_manifest.json",
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    completed = subprocess.run(
+        [sys.executable, str(script), "--run-dir", str(run_dir)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode != 0
+    assert "supply-chain" in completed.stderr
+
+    redaction = _load_redaction_module()
+    supply_payload, forbidden = redaction.derive_supply_chain_payload(
+        _report_payload("mail-1", "Example Buyer")
+    )
+    supply_dir = reports / "supply_chain"
+    supply_dir.mkdir()
+    supply_individual = supply_dir / "customer_mail-1_supply-chain.pdf"
+    _build_pdf(supply_payload, supply_individual)
+    assert redaction.validate_redacted_pdf(supply_individual, forbidden) == []
+    supply_merged = supply_dir / "有效客户背调合并报告_供应链版_run-1.pdf"
+    supply_manifest = run_dir / "supply_chain_merged_report_manifest.json"
+    supply_result = subprocess.run(
+        [
+            sys.executable,
+            str(merge_script),
+            "--audience",
+            "supply_chain",
+            "--output",
+            str(supply_merged),
+            "--manifest",
+            str(supply_manifest),
+            str(supply_individual),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert supply_result.returncode == 0, supply_result.stderr
+    ledger = json.loads((run_dir / "mail_ledger.json").read_text(encoding="utf-8"))
+    ledger[0]["supply_chain_report_path"] = (
+        "reports/supply_chain/customer_mail-1_supply-chain.pdf"
+    )
+    ledger[0]["supply_chain_redaction_status"] = "pass"
+    (run_dir / "mail_ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
+    manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    manifest["supply_chain_merged_report_path"] = (
+        "reports/supply_chain/有效客户背调合并报告_供应链版_run-1.pdf"
+    )
+    manifest["supply_chain_merged_report_manifest_path"] = (
+        "supply_chain_merged_report_manifest.json"
+    )
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(script), "--run-dir", str(run_dir)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert '"status": "pass"' in completed.stdout
+
+
+def test_run_validator_accepts_verified_c1_without_reports(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run-c1"
+    run_dir.mkdir()
+    (run_dir / "run_manifest.json").write_text(
+        json.dumps(
+            {
+                "run_id": "run-c1",
+                "frozen_mail_ids": ["mail-c1"],
+                "merged_report_path": None,
+                "merged_report_manifest_path": None,
+                "supply_chain_merged_report_path": None,
+                "supply_chain_merged_report_manifest_path": None,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (run_dir / "mail_ledger.json").write_text(
+        json.dumps(
+            [
+                {
+                    "mail_id": "mail-c1",
+                    "final_class": "C1",
+                    "grade": None,
+                    "status": "completed",
+                    "browser_verified": True,
+                    "deleted": False,
+                    "final_labels": ["C1类待核验"],
+                    "report_path": None,
+                    "supply_chain_report_path": None,
+                }
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(SKILL_DIR / "scripts" / "validate_run.py"),
+            "--run-dir",
+            str(run_dir),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert '"c1": 1' in completed.stdout
