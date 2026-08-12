@@ -8,6 +8,7 @@
 4. Safe traversal
 5. Mutation verification
 6. Recovery
+7. Computer Use fallback
 
 ## 1. Browser boundary
 
@@ -70,3 +71,16 @@ Use batches of at most five exact IDs. If a batch count or ID differs, stop and 
 ## 6. Recovery
 
 On browser reset, reacquire the authenticated tab, re-read folder and DOM, and resume from the first non-terminal ledger ID. Do not restart the frozen window. Ignore mail that first appears after freeze; a later run will discover it through the normal Stage 0 scan.
+
+## 7. Computer Use fallback
+
+Use Chrome页面结构 and browser control as the normal path. Allow `computer-use:computer-use` only after one fresh DOM read or browser reconnection still cannot complete the required visible UI action, including:
+
+- the target control is rendered visually but has no reliable DOM locator;
+- an overlay, canvas, native dialog, or transient menu blocks browser-controlled interaction;
+- the browser extension can read the page but cannot activate the required visible control;
+- visual inspection is necessary to distinguish the correct target.
+
+Computer Use may inspect and interact only with the visible OKKI window. It must not access APIs, developer tools, cookies, local storage, packet capture, or backend data. Do not use it merely for speed when DOM control works.
+
+Before a Computer Use mutation, visually confirm the folder, expected subject/context, and target control. 完成 Next、Tag、Delete 或新建标签点击后，至少0.5秒内不要执行下一步。Then return to Chrome DOM verification whenever possible and confirm the exact 邮件 ID, folder, and resulting labels. If DOM verification remains unavailable, capture visible before/after evidence and keep the item non-terminal until its identity and final state are unambiguous.

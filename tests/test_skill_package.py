@@ -39,6 +39,18 @@ def test_skill_has_shareable_structure() -> None:
     }
 
 
+def test_browser_contract_allows_guarded_computer_use_fallback() -> None:
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    browser_contract = (SKILL_DIR / "references" / "browser-workflow.md").read_text(
+        encoding="utf-8"
+    )
+    assert "computer-use:computer-use" in skill
+    assert "Chrome页面结构" in browser_contract
+    assert "Computer Use" in browser_contract
+    assert "至少0.5秒" in browser_contract
+    assert "邮件 ID" in browser_contract
+
+
 def test_freeze_requires_two_identical_complete_snapshots() -> None:
     contract = _load_contract_module()
     first = [

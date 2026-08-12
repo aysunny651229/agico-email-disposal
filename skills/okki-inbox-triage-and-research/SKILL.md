@@ -12,6 +12,7 @@ Process OKKI mail through an immutable Stage 0 ID set. Capture once, analyze off
 ## Required tools and references
 
 - **REQUIRED SUB-SKILL:** Use `chrome:control-chrome` for the authenticated OKKI browser. Do not use an OKKI API, connector, packet capture, cookies, local storage, or backend access.
+- **CONDITIONAL SUB-SKILL:** Use `computer-use:computer-use` only when Chrome page-structure reading or browser-controlled interaction is blocked. Keep the operation inside the visible OKKI UI, then return to DOM-based mail-ID and state verification whenever possible.
 - **REQUIRED SUB-SKILL:** Use `superpowers:dispatching-parallel-agents` for Stage 2 when at least two independent primary customers require research. Run at most three research agents concurrently.
 - Read [references/browser-workflow.md](references/browser-workflow.md) before any OKKI browser action.
 - Read [references/business-rules.md](references/business-rules.md) before classification, research, or label planning.
@@ -108,6 +109,7 @@ Report the frozen window, processed count, grade counts, duplicate count, D/E/N 
 | Required label missing | Create by name only; update local catalog |
 | Country/product unknown | Omit that label; record the evidence gap |
 | Selector count is not exactly one | Stop mutation and re-read the DOM |
+| DOM/control remains blocked after one refresh | Use Computer Use as a guarded visual fallback |
 
 ## Common mistakes
 
@@ -117,5 +119,6 @@ Report the frozen window, processed count, grade counts, duplicate count, D/E/N 
 - Assuming a website form source or From address is the customer identity.
 - Researching every duplicate or deleting a valid duplicate.
 - Clicking Tag/Next/Delete again before the page has loaded.
+- Using Computer Use as the default path when Chrome DOM control is healthy.
 - Labeling D/E/N before deletion.
 - Declaring `PASS` because database equations balance while a queue or browser verification is missing.
