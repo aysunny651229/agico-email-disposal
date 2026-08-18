@@ -31,6 +31,10 @@ Use `mail_id` as the global primary key. Only `completed` may be skipped. Resume
 
 `mail_ledger.json` has one row per frozen ID with capture, classification, duplicate, research, PDF report, mutation, folder, labels, and verification states.
 
+Each accepted valid-primary research payload retains the private full email/body evidence and may include `demand_keywords`, `ai_reply_suggestion`, `motivation_message`, and `footer_motivation`. New research payloads must include `customer_questions` as a list of normally 3–4 concise, prioritized questions derived from the actual inquiry. Questions cover only missing decision-critical technical, site, scope, schedule or procurement information; already answered or irrelevant generic questions are excluded. Historical payloads without the field use a deterministic inquiry-type fallback. `company_profile` may additionally provide `registration_area`, `established_at`, `company_nature`, `main_business`, and `employee_scale`. GPT-style Part 2 research may additionally provide `company_positioning` (string or list), `business_scope` (list), `shareholders` (list), `management_team` (list), `industry_relevance` (string), `regional_value` (string or list), `cooperation_recommendation` (string or list), and `next_actions` (list). These optional fields must contain accepted research conclusions or publicly supported facts, not newly invented facts.
+
+The PDF renderer, not the research record, owns message-only display extraction, external-sales email masking, four blank sign-off cells, the two-row demand/action table, star conversion, the sales-message card, Part 2 pagination and concise GPT-style composition. It renders the fixed ten-section sequence `公司基本信息 → 公司定位 → 主要产品及范围 → 行业能力分析 → 股东及管理团队信息 → 区域市场价值分析 → 风险分析 → 合作价值评估分析 → 建议下一步动作 → 公开信息来源`, converts accepted research prose into one-fact-per-line core clauses, removes repeated background/process wording, targets ordinary lines at no more than 56 display-width units, caps visible bullets, and uses sparse `★/✅/⚠/◎` markers. Explicit renderer line breaks may occur only after semantic punctuation such as `、，；：。！？`; fixed-width splitting must never cut a word, phrase or sentence, and an over-target unpunctuated phrase stays intact. It does not render a standalone final judgment. The compact source list follows section nine without a forced page break and is the final numbered/content item. The renderer may omit explanatory clauses from the visible PDF but must not rewrite, delete or weaken the private research record. The PDF source list contains short clickable title, access date and reliability; the full `claim` and URL remain in the private research JSON for audit and regeneration. Historical payloads without the optional Part 2 narrative fields remain valid through deterministic fallbacks from `company_profile`, `research_summary`, `identity_summary`, `identity_points`, `score_breakdown`, `risk_notes`, `follow_up`, and `evidence`.
+
 `label_catalog.json` stores label name/category, existing/created status, platform tag ID when visible, creation run, and verification time.
 
 `merged_report_manifest.json` records ordered source paths, each SHA-256 and page range, merged path/hash, source count, and total pages. The order follows `final_summary.json.recommended_follow_up_order`; tie by frozen capture order. Order never changes grade.
@@ -54,6 +58,8 @@ deleted = D + E + N
 C1 retained in Inbox = Q
 C1 exact-label verifications = Q
 individual PDF reports = V
+external-sales PDF email-pattern checks passed = V
+external-sales Part 2 new-page checks passed = V
 if V > 0: merged source count = V
 if V > 0: merged pages = sum(individual pages)
 supply-chain individual PDF reports = V

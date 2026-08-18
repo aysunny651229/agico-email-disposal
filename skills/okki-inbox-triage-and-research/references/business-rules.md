@@ -123,6 +123,8 @@ Create one isolated job per valid primary. When two or more jobs exist, run them
 - attach URL, source title, supported claim, access date, and reliability for every evidence item;
 - separate fact, inference, risk, and unknown; never fill gaps with invented data;
 - retain complete original mail and complete Chinese translation;
+- produce concise demand keywords and a direct AI reply strategy tied to the actual demand; merge only the highest-value clarification questions into that short reply block;
+- produce one short positive motivation sentence for the salesperson/team and one shorter footer motivation sentence; keep both evidence-aware and never promise a sale or invent customer intent;
 - collect public evidence for official website, company reality, employee count, annual revenue, industry scope, customer role, terminal-owner/operator status, and explicit demand; apply the hard AA/A/B/C decision order above;
 - produce practical follow-up questions tied to the actual evidence gaps.
 
@@ -130,17 +132,24 @@ Each subagent returns constrained JSON keyed by `mail_id`. It may not mutate OKK
 
 ## 6. PDF reports
 
-Generate two deterministic A4 PDFs per valid primary from one accepted research JSON: an identity-complete external-sales version and a purchasing/supply-chain version. Concatenate each audience independently without deleting or overwriting individual files. Both audiences use identical conclusions, sections, layout and merge order.
+Generate two deterministic A4 PDFs per valid primary from one accepted research JSON: an external-sales version and a purchasing/supply-chain version. Concatenate each audience independently without deleting or overwriting individual files. Both audiences use identical conclusions, two-part structure and merge order.
 
 Use the approved “建机新客户跟进卡” baseline:
 
 - red AA/A/B/C badge; title `国家-公司-项目`;
 - purpose/report number, exact mail ID/received time, and customer basics;
 - deep-blue section bars, light-blue field cells, thin borders;
-- company identity/registration/contact table with a full-name row spanning the value columns;
-- complete original mail and complete Chinese translation with faint `AGICO GROUP` watermark;
-- rating conclusion, demand, identity role, independent score, risks, labels, follow-up questions, evidence matrix, and disclaimer;
+- top card: preserve the approved fields and geometry, then use two aligned rows containing four blank handwriting cells: `业务员签字`、`财务审核`、`审批结果`、`领导签字`; never print placeholder values in those cells;
+- Part 1 email table: omit a separate Part banner and place the original/translation table directly below the top card. Each language cell displays only the content after `Message/留言`; omit name, email, phone, country, source-page and other form metadata from the displayed table while retaining the complete private source record;
+- Part 1 action table: render exactly two bordered rows, `需求分析与要点速览` and `跟进与回复建议`. The first combines a short demand summary with no more than five keywords. The second uses direct, concise action/reply guidance and contains `需询问客户的问题` with normally 3–4 inquiry-specific professional questions; do not add a third bordered row;
+- Part 1 motivation: after the grade/total/star dashboard, render a refined `销售寄语` card with a narrow orange left accent, pale gray-blue fill, thin border and left-aligned larger positive sentence;
+- Part 1 scoring: convert each existing `score_breakdown` ratio to 1–5 stars; retain grade and total score, but move the long research conclusion, hard-gate prose and detailed scoring basis out of Part 1;
+- Part 2: start on a new page with `公司名称 公司背景调查（国家）` and use the fixed ten-section sequence `公司基本信息 → 公司定位 → 主要产品及范围 → 行业能力分析 → 股东及管理团队信息 → 区域市场价值分析 → 风险分析 → 合作价值评估分析 → 建议下一步动作 → 公开信息来源`. Use bold large headings, short information lines, no more than 3–6 bullets per section, strong emphasis on key roles/risks/actions, and only small two-column tables. One visible line carries one fact, judgment or action. Ordinary lines target no more than 56 display-width units (about 28 Chinese characters); split at punctuation, retain the complete core clause, add line breaks and white space, and leave supporting detail in research JSON rather than adding a truncation ellipsis. Use `★` for fit/ratings, `✅` for verified facts, `⚠` for risks and `◎` for actions; markers remain sparse. Section eight contains the compact star-rating table. Do not render a standalone final judgment. Section ten follows section nine without a forced page break and remains the final numbered/content item; natural table pagination is allowed. Detailed source claims remain in research JSON;
+- Part 2 evidence boundary: use only accepted research JSON and cited public evidence. Never convert the inquiry product into a claimed company product or invent staff, turnover, customers, shareholders, factories or projects to imitate an example report. Optional narrative fields improve specificity; historical payloads use deterministic fallbacks;
+- footer: show one short positive sentence on every page, above the internal-use marker and page number;
 - A4 portrait, dense readable Chinese typography, page numbers, clickable public sources.
+
+The external-sales PDF must not display a customer email address anywhere. Preserve the original address only in the private ledger/research JSON. Remove the company-info email label/value row and replace every email pattern in all visible PDF text and metadata with `[邮箱已隐藏]`. Historical research JSON may omit `demand_keywords`, `ai_reply_suggestion`, `motivation_message`, or `footer_motivation`; the deterministic renderer supplies safe product/demand-based and grade-based fallbacks without changing the stored research result.
 
 Keep content JSON separate from deterministic layout. Research agents supply evidence JSON; code owns PDF composition, escaping, pagination, metadata, merge order, hashing, and validation. Do not create HTML report deliverables.
 

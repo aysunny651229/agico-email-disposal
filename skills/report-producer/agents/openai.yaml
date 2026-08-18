@@ -1,0 +1,4 @@
+interface:
+  display_name: "统一客户报告制作"
+  short_description: "Create audited dual-audience customer PDF report packages"
+  default_prompt: "Use $report-producer to create unified sales and supply-chain PDF reports from completed customer research data."
